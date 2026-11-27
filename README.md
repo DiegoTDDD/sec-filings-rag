@@ -57,7 +57,7 @@ EVALUATION     Hand-written + synthetic question set, retrieval strategy compari
 SERVING        FastAPI service (/ask, /health) + Streamlit dashboard.
 ```
 
-The reasoning behind each major choice (local models, Qdrant, chunking, hybrid retrieval, the separate demo, the evaluation method) is recorded in [`docs/adr/`](docs/adr/README.md), with the alternatives that were rejected and what each choice costs.
+The reasoning behind each major choice (local models, Qdrant, chunking, hybrid retrieval, the separate demo, the evaluation method, intervals and self-published runs) is recorded in [`docs/adr/`](docs/adr/README.md), with the alternatives that were rejected and what each choice costs.
 
 ---
 
@@ -160,18 +160,22 @@ comes from one known chunk, which makes retrieval measurable exactly.
 
 ### Retrieval: why the pipeline is hybrid
 
-| Strategy | hit@5 | MRR@5 | recall@20 |
-|---|---|---|---|
-| Dense (nomic-embed-text) | 0.43 | 0.27 | 0.75 |
-| BM25 keyword | 0.92 | 0.63 | 0.97 |
-| Hybrid (dense + BM25, RRF) | 0.77 | 0.46 | 0.97 |
-| Dense + re-rank (previous pipeline) | 0.70 | 0.49 | 0.75 |
-| BM25 + re-rank | 0.90 | 0.59 | 0.97 |
-| **Hybrid + re-rank (current pipeline)** | **0.80** | **0.57** | **0.97** |
+<!-- RETRIEVAL:START -->
+| Strategy | hit@5 | hit@5 95% interval | MRR@5 | recall@20 |
+|---|---|---|---|---|
+| Dense (nomic-embed-text) | 0.43 | next run | 0.27 | 0.75 |
+| BM25 keyword | 0.92 | next run | 0.63 | 0.97 |
+| Hybrid (dense + BM25, RRF) | 0.77 | next run | 0.46 | 0.97 |
+| Dense + re-rank (previous pipeline) | 0.70 | next run | 0.49 | 0.75 |
+| BM25 + re-rank | 0.90 | next run | 0.59 | 0.97 |
+| **Hybrid + re-rank (current pipeline)** | **0.80** | next run | **0.57** | **0.97** |
+<!-- RETRIEVAL:END -->
 
 *hit@5: the chunk the question was written from is among the 5 chunks given to the
 LLM. recall@20: it is in the 20-candidate shortlist before re-ranking. Full table
-in [`eval/retrieval_results.md`](eval/retrieval_results.md).*
+in [`eval/retrieval_results.md`](eval/retrieval_results.md). The published run kept only the
+totals; from the next run on, the per-question ranks are saved and the table shows a 95%
+bootstrap interval and the pipeline's paired gain over the alternatives.*
 
 Dense search alone left the source chunk out of the shortlist for about a quarter
 of the questions, and the re-ranker cannot recover a chunk it never sees. Adding
@@ -183,17 +187,22 @@ search for those; the 6 hand-written questions are too few to show the differenc
 
 ### Answers: RAGAS with a local judge
 
+<!-- RAGAS:START -->
 | Questions | n | Faithfulness | Answer relevancy | Context precision | Context recall |
 |---|---|---|---|---|---|
-| All | 66 | 0.82 | 0.52 | 0.73 (1 unscored) | 0.93 |
-| Hand-written | 6 | 0.94 | 0.58 | 0.97 (1 unscored) | 0.87 |
-| Generated | 60 | 0.81 | 0.52 | 0.71 | 0.93 |
+| All | 66 | 0.82 (0.75 to 0.89) | 0.52 (0.41 to 0.64) | 0.73 (0.63 to 0.82), 1 unscored | 0.93 (0.87 to 0.98) |
+| Hand-written | 6 | 0.94 | 0.58 | 0.97, 1 unscored | 0.87 |
+| Generated | 60 | 0.81 (0.73 to 0.89) | 0.52 (0.41 to 0.64) | 0.71 (0.60 to 0.81) | 0.93 (0.87 to 0.99) |
+<!-- RAGAS:END -->
 
 *Answers by `llama3.2:3b`, judged by `qwen2.5:7b`, a larger model than the one
 being graded. Every question was scored on every metric except one context-precision
 score that the judge failed to produce after all retries (reported, not dropped). The
-previous run, on 57 questions, gave the same picture. Per-question scores are in
-the `rag-eval-report` artifact of each run.*
+previous run, on 57 questions, gave the same picture. In brackets: 95% bootstrap interval over
+the questions, from the per-question scores in
+[`eval/ragas_results.csv`](eval/ragas_results.csv) (not shown for the 6 hand-written
+questions, too few). The tables are written by
+[`scripts/readme_eval.py`](scripts/readme_eval.py) from the committed evaluation files.*
 
 - **Faithfulness 0.82** and **context recall 0.93**: answers mostly stay within
   the retrieved text, and the retrieved text covers the reference answers.
@@ -366,7 +375,9 @@ Environment-specific issues you may hit depending on your OS / package versions:
   the main reason answer relevancy is 0.52. A larger model (local or via the
   existing API settings) is the next step, measured by the same evaluation.
 - **Synthetic questions.** Generated questions reuse their source chunk's wording,
-  which flatters keyword search; a larger hand-written set would complement them.
+  which flatters keyword search; a larger hand-written set would complement them. With 60
+  questions, the intervals are about ten points wide either way: strategies closer than that
+  are not told apart.
 - **Table-heavy content.** Ingestion focuses on narrative sections (Risk Factors,
   MD&A, Business); parsing dense financial tables is future work.
 - **Corpus size.** Three companies × recent filings by design (quality over

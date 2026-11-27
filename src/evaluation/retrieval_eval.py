@@ -24,11 +24,13 @@ from __future__ import annotations
 
 import json
 import logging
+import os
 import sys
 import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "retrieval"))
+from eval_stats import mean_interval, paired_difference  # noqa: E402
 from strategies import (  # noqa: E402
     BM25Index,
     Chunk,
@@ -102,22 +104,63 @@ def run_strategies(
     }
 
 
-def to_markdown(results: dict[str, dict[str, Scores]], n_questions: int) -> str:
+def hits_at_k(ranks: list[Rank]) -> list[float]:
+    return [1.0 if r is not None and r <= FINAL_K else 0.0 for r in ranks]
+
+
+def uncertainty(ranks: dict[str, dict[str, list[Rank]]]) -> dict:
+    """95% bootstrap interval of each strategy's strict hit@5, and the pipeline's paired gain
+    over the strategies it replaced or could have used."""
+    intervals = {k: mean_interval(hits_at_k(ranks[k]["strict"])) for k, _ in STRATEGIES}
+    pipeline = hits_at_k(ranks["hybrid_rerank"]["strict"])
+    diffs = {
+        k: paired_difference(pipeline, hits_at_k(ranks[k]["strict"]))
+        for k in ("dense_rerank", "bm25_rerank", "hybrid")
+    }
+    return {"hit@5_interval": intervals, "hybrid_rerank_minus": diffs}
+
+
+def source_line() -> str:
+    """Which run produced the table, when it runs in GitHub Actions."""
+    run = os.environ.get("GITHUB_RUN_ID")
+    day = time.strftime("%Y-%m-%d")
+    return f"\nSource: GitHub Actions run {run} (rag-eval.yml), {day}.\n" if run else ""
+
+
+def to_markdown(
+    results: dict[str, dict[str, Scores]], n_questions: int, unc: dict | None = None
+) -> str:
     lines = [
         f"Retrieval on {n_questions} synthetic questions, each written from one known chunk.",
         "",
         "Questions written from a chunk tend to reuse its words, which favours BM25; "
         "compare strategies with each other rather than reading BM25's scores as absolute.",
         "",
-        "| Strategy | hit@1 | hit@5 | MRR@5 | recall@20 | hit@5 (adjacent) |",
-        "|---|---|---|---|---|---|",
+        "| Strategy | hit@1 | hit@5 | hit@5 95% interval | MRR@5 | recall@20 | hit@5 (adjacent) |",
+        "|---|---|---|---|---|---|---|",
     ]
     for key, label in STRATEGIES:
         s, a = results[key]["strict"], results[key]["adjacent"]
+        ci = unc["hit@5_interval"].get(key) if unc else None
+        ci_text = f"{ci[0]:.2f} to {ci[1]:.2f}" if ci else "-"
         lines.append(
-            f"| {label} | {s['hit@1']:.2f} | {s['hit@5']:.2f} | {s['mrr@5']:.2f} "
+            f"| {label} | {s['hit@1']:.2f} | {s['hit@5']:.2f} | {ci_text} | {s['mrr@5']:.2f} "
             f"| {s['recall@20']:.2f} | {a['hit@5']:.2f} |"
         )
+    if unc:
+        labels = dict(STRATEGIES)
+        lines += [
+            "",
+            "Hybrid + re-rank (the pipeline) against the alternatives, hit@5 on the same "
+            "questions (paired bootstrap, 95%):",
+            "",
+            "| Compared with | Difference | 95% interval |",
+            "|---|---|---|",
+        ]
+        for key, d in unc["hybrid_rerank_minus"].items():
+            lines.append(
+                f"| {labels[key]} | {d['difference']:+.2f} | {d['low']:+.2f} to {d['high']:+.2f} |"
+            )
     return "\n".join(lines) + "\n"
 
 
@@ -148,18 +191,23 @@ def main() -> None:
         }
         for key, _ in STRATEGIES
     }
+    unc = uncertainty(ranks)
     OUT_JSON.write_text(
         json.dumps(
             {
                 "questions": len(questions),
                 "seconds": round(time.time() - start),
                 "results": results,
+                "uncertainty": unc,
+                # per question, so intervals and comparisons can be recomputed later
+                "ranks": {k: ranks[k]["strict"] for k, _ in STRATEGIES},
+                "question_ids": [q["id"] for q in questions],
             },
             indent=2,
         ),
         encoding="utf-8",
     )
-    table = to_markdown(results, len(questions))
+    table = to_markdown(results, len(questions), unc) + source_line()
     OUT_MD.write_text(table, encoding="utf-8")
     log.info("\n%s", table)
 

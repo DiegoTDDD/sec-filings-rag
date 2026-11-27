@@ -216,3 +216,32 @@ jobs:
         with:
           name: rag-eval-report
           path: eval/
+
+  publish:
+    # A full run on main publishes its tables: the evaluation files and the README tables written
+    # from them, so the README always shows the latest complete run with its run id.
+    needs: report
+    if: ${{ !cancelled() && needs.report.result == 'success' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+      - uses: actions/download-artifact@v8
+        with:
+          name: rag-eval-report
+          path: /tmp/report
+      - name: Publish the tables
+        run: |
+          cp /tmp/report/retrieval_results.json /tmp/report/retrieval_results.md \
+             /tmp/report/ragas_results.csv /tmp/report/ragas_results.md eval/
+          python scripts/readme_eval.py
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add eval/retrieval_results.json eval/retrieval_results.md eval/ragas_results.csv eval/ragas_results.md README.md
+          git commit -m "RAG evaluation run ${{ github.run_id }}: retrieval and RAGAS tables" || echo "no changes"
+          git pull --rebase && git push
