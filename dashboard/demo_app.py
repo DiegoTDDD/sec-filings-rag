@@ -22,12 +22,15 @@ DEMO_PATH = Path(__file__).resolve().parent / "demo_data.json"
 st.set_page_config(page_title="SEC Filings RAG — Demo", page_icon="📄", layout="centered")
 
 
+# Streamlit Cloud updates a running app in place on a push and keeps cached results whose
+# function code did not change; the file's modification time in the arguments makes a new
+# committed file replace the cached one.
 @st.cache_data
-def load_demo():
+def load_demo(mtime: float):
     return json.loads(DEMO_PATH.read_text(encoding="utf-8"))
 
 
-data = load_demo()
+data = load_demo(DEMO_PATH.stat().st_mtime)
 
 st.title("SEC Filings RAG — Demo")
 st.caption(

@@ -166,6 +166,7 @@ comes from one known chunk, which makes retrieval measurable exactly.
 | BM25 keyword | 0.92 | 0.63 | 0.97 |
 | Hybrid (dense + BM25, RRF) | 0.77 | 0.46 | 0.97 |
 | Dense + re-rank (previous pipeline) | 0.70 | 0.49 | 0.75 |
+| BM25 + re-rank | 0.90 | 0.59 | 0.97 |
 | **Hybrid + re-rank (current pipeline)** | **0.80** | **0.57** | **0.97** |
 
 *hit@5: the chunk the question was written from is among the 5 chunks given to the
@@ -176,15 +177,16 @@ Dense search alone left the source chunk out of the shortlist for about a quarte
 of the questions, and the re-ranker cannot recover a chunk it never sees. Adding
 BM25 with Reciprocal Rank Fusion raised recall@20 from 0.75 to 0.97, so the
 pipeline now retrieves with both. BM25 alone scored highest, but that number is
-optimistic: a question written from a chunk reuses its wording, which favours
-keyword search, while real users paraphrase. Hybrid keeps dense search for those.
+optimistic, and so is BM25 with re-ranking (0.90): a question written from a chunk reuses
+its wording, which favours keyword search, while real users paraphrase. Hybrid keeps dense
+search for those; the 6 hand-written questions are too few to show the difference.
 
 ### Answers: RAGAS with a local judge
 
 | Questions | n | Faithfulness | Answer relevancy | Context precision | Context recall |
 |---|---|---|---|---|---|
-| All | 66 | 0.82 | 0.52 | 0.73 | 0.93 |
-| Hand-written | 6 | 0.94 | 0.58 | 0.97 | 0.87 |
+| All | 66 | 0.82 | 0.52 | 0.73 (1 unscored) | 0.93 |
+| Hand-written | 6 | 0.94 | 0.58 | 0.97 (1 unscored) | 0.87 |
 | Generated | 60 | 0.81 | 0.52 | 0.71 | 0.93 |
 
 *Answers by `llama3.2:3b`, judged by `qwen2.5:7b`, a larger model than the one
