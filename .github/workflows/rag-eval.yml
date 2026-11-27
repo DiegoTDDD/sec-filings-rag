@@ -37,7 +37,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 300
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Free disk space (torch, the Ollama models and the filings need it)
         run: |
@@ -45,7 +45,7 @@ jobs:
           df -h /
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: "3.11"
 
@@ -102,7 +102,7 @@ jobs:
 
       - name: Upload the results
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: rag-eval
           path: eval/
@@ -134,13 +134,13 @@ jobs:
       matrix:
         shard: [0, 1, 2, 3, 4, 5]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Free disk space
         run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: "3.11"
 
@@ -162,7 +162,7 @@ jobs:
           ollama pull "$JUDGE_MODEL"
 
       - name: Get the answers from the retrieval job
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: rag-eval
           path: eval
@@ -172,7 +172,7 @@ jobs:
 
       - name: Upload the shard scores
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: ragas-shard-${{ matrix.shard }}
           path: eval/ragas/
@@ -189,18 +189,18 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.11"
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: rag-eval
           path: eval
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           pattern: ragas-shard-*
           path: eval/ragas
@@ -212,7 +212,7 @@ jobs:
           cat eval/ragas_results.md >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload the final report
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: rag-eval-report
           path: eval/
