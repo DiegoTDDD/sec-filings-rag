@@ -163,12 +163,18 @@ comes from one known chunk, which makes retrieval measurable exactly.
 <!-- RETRIEVAL:START -->
 | Strategy | hit@5 | hit@5 95% interval | MRR@5 | recall@20 |
 |---|---|---|---|---|
-| Dense (nomic-embed-text) | 0.43 | next run | 0.27 | 0.75 |
-| BM25 keyword | 0.92 | next run | 0.63 | 0.97 |
-| Hybrid (dense + BM25, RRF) | 0.77 | next run | 0.46 | 0.97 |
-| Dense + re-rank (previous pipeline) | 0.70 | next run | 0.49 | 0.75 |
-| BM25 + re-rank | 0.90 | next run | 0.59 | 0.97 |
-| **Hybrid + re-rank (current pipeline)** | **0.80** | next run | **0.57** | **0.97** |
+| Dense (nomic-embed-text) | 0.40 | 0.27 to 0.53 | 0.24 | 0.73 |
+| BM25 keyword | 0.92 | 0.83 to 0.98 | 0.64 | 0.95 |
+| Hybrid (dense + BM25, RRF) | 0.75 | 0.63 to 0.85 | 0.44 | 0.95 |
+| Dense + re-rank (previous pipeline) | 0.65 | 0.53 to 0.77 | 0.46 | 0.73 |
+| BM25 + re-rank | 0.88 | 0.80 to 0.97 | 0.59 | 0.95 |
+| **Hybrid + re-rank (current pipeline)** | **0.78** | 0.68 to 0.88 | **0.55** | **0.95** |
+
+| Hybrid + re-rank against | hit@5 difference | 95% interval (paired) |
+|---|---|---|
+| Dense + re-rank (previous pipeline) | +0.13 | +0.03 to +0.23 |
+| BM25 + re-rank | -0.10 | -0.18 to -0.03 |
+| Hybrid (dense + BM25, RRF) | +0.03 | -0.07 to +0.15 |
 <!-- RETRIEVAL:END -->
 
 *hit@5: the chunk the question was written from is among the 5 chunks given to the
@@ -190,9 +196,9 @@ search for those; the 6 hand-written questions are too few to show the differenc
 <!-- RAGAS:START -->
 | Questions | n | Faithfulness | Answer relevancy | Context precision | Context recall |
 |---|---|---|---|---|---|
-| All | 66 | 0.82 (0.75 to 0.89) | 0.52 (0.41 to 0.64) | 0.73 (0.63 to 0.82), 1 unscored | 0.93 (0.87 to 0.98) |
-| Hand-written | 6 | 0.94 | 0.58 | 0.97, 1 unscored | 0.87 |
-| Generated | 60 | 0.81 (0.73 to 0.89) | 0.52 (0.41 to 0.64) | 0.71 (0.60 to 0.81) | 0.93 (0.87 to 0.99) |
+| All | 66 | 0.85 (0.78 to 0.91) | 0.53 (0.42 to 0.64) | 0.75 (0.65 to 0.84) | 0.93 (0.87 to 0.98) |
+| Hand-written | 6 | 0.97 | 0.72 | 0.98 | 0.91 |
+| Generated | 60 | 0.83 (0.76 to 0.90) | 0.52 (0.39 to 0.63) | 0.73 (0.63 to 0.82) | 0.93 (0.87 to 0.98) |
 <!-- RAGAS:END -->
 
 *Answers by `llama3.2:3b`, judged by `qwen2.5:7b`, a larger model than the one
