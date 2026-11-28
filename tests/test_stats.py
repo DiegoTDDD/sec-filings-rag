@@ -40,7 +40,8 @@ def test_retrieval_uncertainty_compares_the_pipeline_on_the_same_questions():
     assert unc["hybrid_rerank_minus"]["hybrid"]["difference"] == 0
 
 
-def test_readme_tables_are_written_between_their_markers(tmp_path):
+def test_readme_tables_are_written_between_their_markers(tmp_path, monkeypatch):
+    import csv
     import json
     import shutil
     import sys
@@ -58,8 +59,14 @@ def test_readme_tables_are_written_between_their_markers(tmp_path):
         "b\n<!-- RAGAS:START -->\nold\n<!-- RAGAS:END -->\nc\n",
         encoding="utf-8",
     )
-    readme_eval.main(tmp_path)
+    monkeypatch.delenv("GITHUB_RUN_ID", raising=False)
+    readme_eval.main(tmp_path, run_id="123")
     text = (tmp_path / "README.md").read_text(encoding="utf-8")
     assert "old" not in text and text.startswith("a\n") and text.endswith("c\n")
-    assert "| All | 66 | 0.82 (0.75 to 0.89)" in text
+    assert "From evaluation run [123]" in text
+    with (root / "eval" / "ragas_results.csv").open(newline="", encoding="utf-8") as f:
+        faith = [float(r["faithfulness"]) for r in csv.DictReader(f)]
+    assert f"| All | {len(faith)} | {sum(faith) / len(faith):.2f} (" in text
+    readme_eval.main(tmp_path)  # a local rerun keeps the run already named
+    assert "From evaluation run [123]" in (tmp_path / "README.md").read_text(encoding="utf-8")
     assert json.loads((tmp_path / "eval" / "retrieval_results.json").read_text())["questions"] == 60

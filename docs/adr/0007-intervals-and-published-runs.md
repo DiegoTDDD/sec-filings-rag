@@ -25,6 +25,9 @@ expires, and the README tables were copied from it by hand.
 - RAGAS on the published run, 66 questions: faithfulness 0.82 (0.75 to 0.89), answer relevancy
   0.52 (0.41 to 0.64), context recall 0.93 (0.87 to 0.98). Answer relevancy, the weak point, is
   uncertain by about a tenth either way.
-- The published retrieval run (44301667578) kept only totals; its intervals appear with the next
-  run, which records the ranks.
+- The published retrieval run (44301667578) kept only totals. The next run (46083501666) recorded
+  the ranks and published itself: hit@5 intervals about ±0.1, the pipeline's gain over dense +
+  re-rank real (+0.03 to +0.23), its gap to BM25 + re-rank real too (-0.18 to -0.03), and the gap
+  to plain hybrid not (-0.07 to +0.15). Its RAGAS: faithfulness 0.85 (0.78 to 0.91), answer
+  relevancy 0.53 (0.42 to 0.64), context recall 0.93 (0.87 to 0.98), every score produced.
 - A monthly run now changes the README. If it differs, the history is in Git, run by run.

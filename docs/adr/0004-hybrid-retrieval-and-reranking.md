@@ -21,5 +21,10 @@ Measured on the same 60 questions (`eval/retrieval_results.md`; the earlier 51-q
 | Dense + re-rank (before) | 0.70 | 0.75 |
 | Hybrid + re-rank (now) | 0.80 | 0.97 |
 
+- Rerun with intervals (run 46083501666, 60 questions): hybrid + re-rank 0.78 hit@5 against
+  0.65 for dense + re-rank, a paired gain of +0.13 (+0.03 to +0.23); recall@20 0.95 against 0.73.
+  BM25 + re-rank scores 0.88, a paired difference of -0.10 (-0.18 to -0.03) for the pipeline:
+  real on this set, and the bias the generated questions carry (they reuse their chunk's words).
+  The decision stands on that reasoning until a paraphrased question set can test it.
 - The BM25 index lives in memory (built once at API start-up from `chunks.json`), which is fine at 3,200 chunks but would need a search engine at millions.
 - The re-ranker now sees better candidates, but it is still the slowest step on CPU.

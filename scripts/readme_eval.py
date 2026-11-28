@@ -5,13 +5,16 @@
 Retrieval: eval/retrieval_results.json. RAGAS: eval/ragas_results.csv (per question), so the
 means and 95% bootstrap intervals are recomputed from the scores. Replaces the blocks between
 <!-- RETRIEVAL:START --> / <!-- RETRIEVAL:END --> and <!-- RAGAS:START --> / <!-- RAGAS:END -->;
-nothing else in the README changes. The RAG evaluation workflow runs it before committing.
+nothing else in the README changes. The RAG evaluation workflow runs it before committing, with
+GITHUB_RUN_ID set, so the retrieval block names the run; a local rerun keeps the run already named.
 """
 
 from __future__ import annotations
 
 import csv
 import json
+import os
+import re
 import sys
 from pathlib import Path
 
@@ -101,13 +104,25 @@ def replace(text: str, name: str, block: str) -> str:
     return f"{head}{start}\n{block}\n{end}{tail}"
 
 
-def main(root: Path = ROOT) -> None:
+REPO = "https://github.com/DiegoTDDD/sec-filings-rag"
+RUN_LINE = re.compile(r"From evaluation run \[(\d+)\]")
+
+
+def run_line(run_id: str | None) -> str:
+    if not run_id:
+        return ""
+    return f"From evaluation run [{run_id}]({REPO}/actions/runs/{run_id}).\n\n"
+
+
+def main(root: Path = ROOT, run_id: str | None = None) -> None:
     readme = root / "README.md"
     text = readme.read_text(encoding="utf-8")
     retrieval = json.loads((root / "eval" / "retrieval_results.json").read_text(encoding="utf-8"))
     with (root / "eval" / "ragas_results.csv").open(newline="", encoding="utf-8") as f:
         rows = list(csv.DictReader(f))
-    text = replace(text, "RETRIEVAL", retrieval_table(retrieval))
+    previous = RUN_LINE.search(text)
+    run_id = run_id or os.environ.get("GITHUB_RUN_ID") or (previous.group(1) if previous else None)
+    text = replace(text, "RETRIEVAL", run_line(run_id) + retrieval_table(retrieval))
     text = replace(text, "RAGAS", ragas_table(rows))
     readme.write_text(text, encoding="utf-8")
     print(f"README tables: retrieval on {retrieval['questions']} questions, RAGAS on {len(rows)}")

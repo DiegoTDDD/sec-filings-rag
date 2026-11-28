@@ -161,6 +161,8 @@ comes from one known chunk, which makes retrieval measurable exactly.
 ### Retrieval: why the pipeline is hybrid
 
 <!-- RETRIEVAL:START -->
+From evaluation run [46083501666](https://github.com/DiegoTDDD/sec-filings-rag/actions/runs/46083501666).
+
 | Strategy | hit@5 | hit@5 95% interval | MRR@5 | recall@20 |
 |---|---|---|---|---|
 | Dense (nomic-embed-text) | 0.40 | 0.27 to 0.53 | 0.24 | 0.73 |
@@ -179,17 +181,21 @@ comes from one known chunk, which makes retrieval measurable exactly.
 
 *hit@5: the chunk the question was written from is among the 5 chunks given to the
 LLM. recall@20: it is in the 20-candidate shortlist before re-ranking. Full table
-in [`eval/retrieval_results.md`](eval/retrieval_results.md). The published run kept only the
-totals; from the next run on, the per-question ranks are saved and the table shows a 95%
-bootstrap interval and the pipeline's paired gain over the alternatives.*
+in [`eval/retrieval_results.md`](eval/retrieval_results.md). Measured on the 60 generated
+questions, the ones whose source chunk is known; intervals are 95% bootstrap over those
+questions, and the second table compares strategies question by question (paired).*
 
-Dense search alone left the source chunk out of the shortlist for about a quarter
-of the questions, and the re-ranker cannot recover a chunk it never sees. Adding
-BM25 with Reciprocal Rank Fusion raised recall@20 from 0.75 to 0.97, so the
-pipeline now retrieves with both. BM25 alone scored highest, but that number is
-optimistic, and so is BM25 with re-ranking (0.90): a question written from a chunk reuses
-its wording, which favours keyword search, while real users paraphrase. Hybrid keeps dense
-search for those; the 6 hand-written questions are too few to show the difference.
+Dense search alone leaves the source chunk out of the 20-candidate shortlist for about a
+quarter of the questions, and the re-ranker cannot recover a chunk it never sees. Adding BM25
+with Reciprocal Rank Fusion brings that shortlist close to complete, so the pipeline retrieves
+with both; the paired comparison shows the gain over the previous dense pipeline is real.
+
+BM25, alone or re-ranked, scores higher than the hybrid pipeline on this set, and the paired
+interval says that difference is real too. It is also the expected bias of the set: a question
+written from a chunk reuses that chunk's wording, which is exactly what keyword search matches,
+while real users paraphrase. Hybrid keeps dense search for paraphrases; the 6 hand-written
+questions are too few to measure that, so the choice rests on the reasoning, not on this table
+([ADR 0004](docs/adr/0004-hybrid-retrieval-and-reranking.md)).
 
 ### Answers: RAGAS with a local judge
 
@@ -202,17 +208,16 @@ search for those; the 6 hand-written questions are too few to show the differenc
 <!-- RAGAS:END -->
 
 *Answers by `llama3.2:3b`, judged by `qwen2.5:7b`, a larger model than the one
-being graded. Every question was scored on every metric except one context-precision
-score that the judge failed to produce after all retries (reported, not dropped). The
-previous run, on 57 questions, gave the same picture. In brackets: 95% bootstrap interval over
+being graded. Every question was scored on every metric (a score the judge fails to produce
+after all retries is reported as unscored, not dropped). In brackets: 95% bootstrap interval over
 the questions, from the per-question scores in
 [`eval/ragas_results.csv`](eval/ragas_results.csv) (not shown for the 6 hand-written
 questions, too few). The tables are written by
 [`scripts/readme_eval.py`](scripts/readme_eval.py) from the committed evaluation files.*
 
-- **Faithfulness 0.82** and **context recall 0.93**: answers mostly stay within
-  the retrieved text, and the retrieved text covers the reference answers.
-- **Answer relevancy 0.52** is the weak point. The metric rewards answers that
+- **Faithfulness** and **context recall** are high: answers mostly stay within the
+  retrieved text, and the retrieved text covers the reference answers.
+- **Answer relevancy**, about half, is the weak point. The metric rewards answers that
   address the question directly; a 3B generator often answers partially or says
   the context is insufficient, which this metric scores low. A stronger generator
   is the next lever, and the harness measures the effect of swapping it.
@@ -378,7 +383,7 @@ Environment-specific issues you may hit depending on your OS / package versions:
 ## Limitations & future work
 
 - **Small generator.** `llama3.2:3b` keeps everything free and local, and it is
-  the main reason answer relevancy is 0.52. A larger model (local or via the
+  the main reason answer relevancy is about half. A larger model (local or via the
   existing API settings) is the next step, measured by the same evaluation.
 - **Synthetic questions.** Generated questions reuse their source chunk's wording,
   which flatters keyword search; a larger hand-written set would complement them. With 60
