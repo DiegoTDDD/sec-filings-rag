@@ -56,7 +56,13 @@ jobs:
 
       - name: Ollama with the embedding and generation models
         run: |
-          curl -fsSL https://ollama.com/install.sh | sh
+          # The install downloads the Ollama release (~1.5 GB) and the connection is sometimes reset
+          # mid-transfer (2026-11-30, 2026-12-07): retry the whole install.
+          for i in 1 2 3 4; do
+            curl -fsSL --retry 3 --retry-all-errors https://ollama.com/install.sh | sh && break
+            echo "Ollama install failed (attempt $i)"; sleep 30
+          done
+          command -v ollama
           (pgrep -x ollama >/dev/null || nohup ollama serve > ollama.log 2>&1 &)
           for i in $(seq 1 60); do
             if curl -sf http://127.0.0.1:11434/api/tags >/dev/null; then echo "ollama is up"; break; fi
@@ -152,7 +158,13 @@ jobs:
 
       - name: Ollama with the judge and embedding models
         run: |
-          curl -fsSL https://ollama.com/install.sh | sh
+          # The install downloads the Ollama release (~1.5 GB) and the connection is sometimes reset
+          # mid-transfer (2026-11-30, 2026-12-07): retry the whole install.
+          for i in 1 2 3 4; do
+            curl -fsSL --retry 3 --retry-all-errors https://ollama.com/install.sh | sh && break
+            echo "Ollama install failed (attempt $i)"; sleep 30
+          done
+          command -v ollama
           (pgrep -x ollama >/dev/null || nohup ollama serve > ollama.log 2>&1 &)
           for i in $(seq 1 60); do
             if curl -sf http://127.0.0.1:11434/api/tags >/dev/null; then echo "ollama is up"; break; fi
