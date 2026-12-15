@@ -15,5 +15,5 @@ so the free host would not install the full requirements.
 
 ## Tasks
 - [x] T1 Requirements file, tests, app-health workflow, README, ADR
-- [ ] T2 Redeploy on Streamlit Community Cloud from `dashboard/demo_app.py`, same subdomain
-- [ ] T3 Retire sec-filings-rag-demo and update the portfolio links
+- [x] T2 Redeploy on Streamlit Community Cloud from `dashboard/demo_app.py`, same subdomain
+- [x] T3 Retire sec-filings-rag-demo and update the portfolio links
