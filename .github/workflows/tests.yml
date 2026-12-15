@@ -34,7 +34,7 @@ jobs:
         run: mypy
 
       - name: Run unit tests
-        run: pytest
+        run: pytest --cov --cov-report=term
 
   demo-in-sync:
     # The public demo lives in a separate lightweight repository (see README).
