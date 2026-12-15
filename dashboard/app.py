@@ -28,7 +28,7 @@ EXAMPLE_QUESTIONS = [
     "How did NVIDIA's risk factors change year over year?",
 ]
 
-st.set_page_config(page_title="SEC Filings RAG", page_icon="📄", layout="centered")
+st.set_page_config(page_title="SEC Filings RAG", layout="centered")
 
 st.title("SEC Filings RAG")
 st.caption(
