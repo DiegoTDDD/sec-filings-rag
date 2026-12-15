@@ -358,8 +358,6 @@ sec-filings-rag/
 └── requirements-test.txt  light set for the unit tests
 ```
 
-![Project structure in VS Code](docs/screenshots/12_project_structure.png)
-
 ---
 
 ## Troubleshooting
