@@ -19,7 +19,7 @@ import streamlit as st
 
 DEMO_PATH = Path(__file__).resolve().parent / "demo_data.json"
 
-st.set_page_config(page_title="SEC Filings RAG — Demo", page_icon="📄", layout="centered")
+st.set_page_config(page_title="SEC Filings RAG — Demo", layout="centered")
 
 
 # Streamlit Cloud updates a running app in place on a push and keeps cached results whose
