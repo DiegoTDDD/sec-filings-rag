@@ -65,9 +65,9 @@ def retrieval_table(data: dict) -> str:
     return "\n".join(lines)
 
 
-def _num(v: str) -> float | None:
+def _num(v: object) -> float | None:
     try:
-        x = float(v)
+        x = float(v)  # type: ignore[arg-type]  # anything float() rejects returns None below
     except (TypeError, ValueError):
         return None
     return None if x != x else x

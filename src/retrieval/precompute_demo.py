@@ -22,7 +22,7 @@ from rag import answer_question  # noqa: E402
 log = logging.getLogger(__name__)
 
 # Curated demo questions. `ticker` mirrors the dashboard's company filter.
-DEMO_QUESTIONS = [
+DEMO_QUESTIONS: list[dict[str, str | None]] = [
     {
         "question": "How does NVIDIA describe the risk from U.S. export controls to China?",
         "ticker": "NVDA",

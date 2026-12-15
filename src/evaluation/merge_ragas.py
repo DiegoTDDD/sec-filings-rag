@@ -84,7 +84,8 @@ def to_markdown(groups: list[tuple[str, list[Row]]], judge: str, generator: str)
         ci = intervals(rows)
         for metric, stats in summarize(rows).items():
             mean = "n/a" if stats["mean"] is None else f"{stats['mean']:.2f}"
-            interval = f" [{ci[metric][0]:.2f}-{ci[metric][1]:.2f}]" if ci[metric] else ""
+            iv = ci[metric]
+            interval = f" [{iv[0]:.2f}-{iv[1]:.2f}]" if iv else ""
             missing = f" ({stats['missing']} unscored)" if stats["missing"] else ""
             cells.append(mean + interval + missing)
         lines.append(f"| {label} | {len(rows)} | " + " | ".join(cells) + " |")
