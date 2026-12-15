@@ -1,0 +1,3 @@
+# Streamlit Community Cloud installs only this for dashboard/demo_app.py: a dependency file next to the
+# entrypoint wins over the root requirements.txt (torch, chromadb, ...), so the public demo stays light.
+streamlit==1.66.1

@@ -1,6 +1,6 @@
 # 0005. Public demo in a separate repository
 
-**Status:** Accepted
+**Status:** Accepted; the separate repository was replaced by [ADR 0008](0008-demo-served-from-this-repository.md)
 
 ## Context
 The live pipeline needs Qdrant, Ollama with two models and PyTorch for the cross-encoder. Free hosts such as Streamlit Community Cloud provide about 1 GB of memory and no Docker, so they cannot run it. A recruiter or reviewer should still be able to try the system without installing anything.

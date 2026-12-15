@@ -35,27 +35,3 @@ jobs:
 
       - name: Run unit tests
         run: pytest --cov --cov-report=term
-
-  demo-in-sync:
-    # The public demo lives in a separate lightweight repository (see README).
-    # This fails when its copies of demo_app.py / demo_data.json differ from the
-    # ones generated here, so the live demo never silently drifts from the project.
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@v7
-
-      - name: Compare with the public demo repository
-        run: |
-          base=https://raw.githubusercontent.com/DiegoTDDD/sec-filings-rag-demo/main
-          status=0
-          for file in demo_app.py demo_data.json; do
-            curl -fsSL "$base/$file" -o "/tmp/$file"
-            if cmp -s "dashboard/$file" "/tmp/$file"; then
-              echo "OK: $file matches the public demo"
-            else
-              echo "::error::$file differs from the public demo. Copy dashboard/$file to the sec-filings-rag-demo repository (see 'Refreshing the public demo' in the README)."
-              status=1
-            fi
-          done
-          exit $status

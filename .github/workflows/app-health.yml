@@ -1,0 +1,63 @@
+name: App health
+
+# Opens the live Streamlit app in a real browser (waking it if needed) and fails
+# if it shows an error. Runs after every push (giving Streamlit Cloud time to
+# rebuild), every day, and on demand.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "dashboard/demo_app.py"
+      - "dashboard/demo_data.json"
+      - "dashboard/requirements.txt"
+      - ".github/workflows/app-health.yml"
+      - ".github/scripts/check_app.py"
+  schedule:
+    - cron: "49 * * * *"  # hourly: Streamlit sleeps after 12 h without a visit, and GitHub drops most scheduled runs (every-4-hours fired once in 25 h)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: write   # only used to keep the schedule enabled (see last step)
+
+env:
+  APP_URL: https://sec-filings-rag-demo.streamlit.app
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Give Streamlit Cloud time to rebuild after a push
+        if: github.event_name == 'push'
+        run: sleep 240
+
+      - name: Quick HTTP check (informational)
+        continue-on-error: true
+        run: |
+          curl -s -o /dev/null -w "page: HTTP %{http_code}\n" -L --max-redirs 10 "$APP_URL" || true
+          curl -s -w "\nhealth: HTTP %{http_code}\n" -L --max-redirs 10 "$APP_URL/_stcore/health" || true
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+
+      - name: Install a browser
+        run: |
+          pip install playwright
+          playwright install --with-deps chromium
+
+      - name: Open the app and check it renders
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+        run: python .github/scripts/check_app.py
+
+      - name: Keep the schedule enabled
+        if: ${{ always() && github.event_name == 'schedule' }}
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/app-health.yml/enable"

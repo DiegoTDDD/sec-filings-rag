@@ -13,9 +13,9 @@ Ask *"How does NVIDIA describe the risk from U.S. export controls to China?"* an
 get a concise, prose answer built only from the filings — with the specific
 10-K / 10-Q sections it used listed as sources.
 
-**▶️ [Live demo](https://sec-filings-rag-demo.streamlit.app)** — a public, no-install version with precomputed answers. The fully interactive system runs locally (see [Running it](#running-it)).
+**[Live demo](https://sec-filings-rag-demo.streamlit.app)** — a public, no-install version with precomputed answers. The fully interactive system runs locally (see [Running it](#running-it)).
 
-The demo lives in a separate, lightweight repository, [sec-filings-rag-demo](https://github.com/DiegoTDDD/sec-filings-rag-demo), so the free host installs only `streamlit` instead of this project's full dependency set (about 150 pinned packages, including PyTorch). It holds copies of `dashboard/demo_app.py` and `dashboard/demo_data.json`; the answers are generated here by `src/retrieval/precompute_demo.py`. To refresh it, see [Refreshing the public demo](#refreshing-the-public-demo).
+The demo is `dashboard/demo_app.py` in this repository, next to its own `dashboard/requirements.txt`, so the free host installs only `streamlit` instead of this project's full dependency set (about 150 pinned packages, including PyTorch) ([ADR 0008](docs/adr/0008-demo-served-from-this-repository.md)). The answers it shows are generated here by `src/retrieval/precompute_demo.py`; to refresh them, see [Refreshing the public demo](#refreshing-the-public-demo).
 
 ![Dashboard answering a question](docs/screenshots/02_dashboard_answer_aapl.png)
 
@@ -330,7 +330,7 @@ The [public demo](https://sec-filings-rag-demo.streamlit.app) serves the answers
 1. Start Qdrant and Ollama, and make sure the index is built (steps 3 and 4 above).
 2. Optional: edit the `DEMO_QUESTIONS` list in `src/retrieval/precompute_demo.py` to change the questions.
 3. Run `python src/retrieval/precompute_demo.py` in the project environment (see Troubleshooting if `SSL_CERT_FILE` errors on conda for Windows). It writes `dashboard/demo_data.json`.
-4. Copy `dashboard/demo_app.py` and `dashboard/demo_data.json` to the root of the [sec-filings-rag-demo](https://github.com/DiegoTDDD/sec-filings-rag-demo) repository (both files must sit in the same folder), then commit and push. Streamlit Community Cloud redeploys the app when its branch is updated.
+4. Run `pytest tests/test_demo_app.py tests/test_demo_data.py`, then commit and push. Streamlit Community Cloud redeploys the app, and the app-health check opens it in a browser a few minutes later.
 
 ---
 
@@ -403,6 +403,7 @@ Environment-specific issues you may hit depending on your OS / package versions:
 - **Tests** (`tests.yml`) runs on every push and pull request: `ruff` lint (including type hints on every pipeline and API function, and no `print` in pipeline code: progress goes through `logging`) plus 42 unit tests covering sentence-aware chunking (size limit, overlap, no lost sentences), ingestion (file naming, skipping cross-reference stubs), the RAG pipeline (ticker filter, hybrid fusion, re-rank order, grounded prompt, empty-retrieval handling), the evaluation code (question filtering, retrieval metrics, sharding, merging) and the API (`/health`, `/ask`, ticker normalization, validation). Qdrant, Ollama, the LLM and PyTorch are replaced by stand-ins, so the job needs only `requirements-test.txt`. A second job checks that the public demo repository holds the same `demo_app.py` and `demo_data.json` as `dashboard/`, so the live demo cannot drift from this project unnoticed.
 - **Dependency check** (`deps-check.yml`) installs `requirements.txt` from scratch on Linux, Windows and Apple Silicon macOS whenever it changes, runs `pip check`, checks that Streamlit renders images with this Pillow, imports the key libraries, compiles the source, checks sentence splitting and loads the re-ranking model. On Linux it also runs README steps 3 and 5: it starts the Qdrant container with the exact command shown there, then starts the API (`/health`, `/docs`) and the dashboard. Step 4 (ingestion and indexing) needs Ollama and the SEC servers, so it is not run in CI.
 - **Security audit** (`security-audit.yml`) audits `requirements.txt` with `pip-audit` whenever it changes and every Monday. It fails only when a vulnerable package has a fixed version available.
+- **App health** (`app-health.yml`) opens the [live demo](https://sec-filings-rag-demo.streamlit.app) in a real browser after each change to it and on an hourly schedule, and fails if it shows an error. GitHub runs that schedule irregularly, so the portfolio's [demos-awake](https://github.com/DiegoTDDD/diegotddd.github.io/blob/main/.github/workflows/demos-awake.yml) loop also opens it about every 5.5 hours.
 
 ---
 
